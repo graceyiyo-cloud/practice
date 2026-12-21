@@ -17,9 +17,11 @@ import {
   CloudOff,
   GripVertical,
   History as HistoryIcon,
+  Keyboard,
   ListOrdered,
   LogIn,
   PenLine,
+  PenTool,
   Pencil,
   Plus,
   Puzzle,
@@ -32,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { cloudConfigured, supabase } from "./supabase";
+import HandwritingPad from "./HandwritingPad";
 
 type Word = { id: string; zh: string; en: string; bpmf: string; group: string };
 type Group = { id: string; name: string; color: string };
@@ -51,6 +54,8 @@ type NavState = {
 };
 const GROUP_COLORS = ["#e59a55", "#62adc0", "#c77caf", "#81a864"];
 type PracticeMode = "full" | "missing";
+type InputMethod = "keyboard" | "handwriting";
+const INPUT_METHOD_KEY = "little-words-input-method-v1";
 type HistoryRecord = {
   id: string;
   timestamp: number;
@@ -268,6 +273,19 @@ export default function App() {
     [ready, setReady] = useState(false);
   const [history, setHistory] = useState<HistoryRecord[]>([]);
   const [practiceMode, setPracticeMode] = useState<PracticeMode>("full");
+  const [inputMethod, setInputMethod] = useState<InputMethod>(() => {
+    try {
+      return localStorage.getItem(INPUT_METHOD_KEY) === "handwriting"
+        ? "handwriting"
+        : "keyboard";
+    } catch {
+      return "keyboard";
+    }
+  });
+  // In 手寫 mode the gap boxes are not focused (no keyboard), so remember which one is being written.
+  const [activeSlot, setActiveSlot] = useState(0);
+  const lastWrittenSlot = useRef(-1);
+  const handwriting = inputMethod === "handwriting";
   const [showCompleted, setShowCompleted] = useState(false);
   const [completedGroupIds, setCompletedGroupIds] = useState<string[]>([]);
   const [quiz, setQuiz] = useState<Word[]>([]),
@@ -551,9 +569,69 @@ export default function App() {
       </span>
     );
   };
+  useEffect(() => {
+    try {
+      localStorage.setItem(INPUT_METHOD_KEY, inputMethod);
+    } catch {}
+  }, [inputMethod]);
   const focusAnswer = () => {
+    setActiveSlot(0);
+    lastWrittenSlot.current = -1;
+    if (handwriting) return;
     if (practiceMode === "missing") gapInputs.current[0]?.focus();
     else input.current?.focus();
+  };
+  // Handwriting: put a letter in the current gap (or at the end in 完整拼字).
+  const gapList = (current: string[]) =>
+    Array.from(
+      { length: letterGap.missingIndexes.length },
+      (_, index) => current[index] || "",
+    );
+  const writeLetter = (letter: string) => {
+    if (result === "correct") return;
+    if (result === "wrong") setResult("idle");
+    if (practiceMode !== "missing") {
+      setAnswer((current) => current + letter);
+      return;
+    }
+    const slots = letterGap.missingIndexes.length;
+    const list = gapList(gapAnswers);
+    const slot = Math.min(activeSlot, slots - 1);
+    list[slot] = letter;
+    lastWrittenSlot.current = slot;
+    setGapAnswers(list);
+    const nextEmpty = list.findIndex((value, index) => index > slot && !value);
+    if (nextEmpty >= 0) setActiveSlot(nextEmpty);
+    else if (slot + 1 < slots) setActiveSlot(slot + 1);
+    else setActiveSlot(slot);
+  };
+  // The suggestion row fixes the letter that was just written.
+  const replaceLetter = (letter: string) => {
+    if (result === "correct") return;
+    if (practiceMode !== "missing") {
+      setAnswer((current) => current.slice(0, -1) + letter);
+      return;
+    }
+    const slot = lastWrittenSlot.current;
+    if (slot < 0) return;
+    const list = gapList(gapAnswers);
+    list[slot] = letter;
+    setGapAnswers(list);
+  };
+  const deleteLetter = () => {
+    if (result === "correct") return;
+    if (result === "wrong") setResult("idle");
+    if (practiceMode !== "missing") {
+      setAnswer((current) => current.slice(0, -1));
+      return;
+    }
+    const list = gapList(gapAnswers);
+    let slot = Math.min(activeSlot, list.length - 1);
+    if (!list[slot] && slot > 0) slot -= 1;
+    list[slot] = "";
+    lastWrittenSlot.current = -1;
+    setGapAnswers(list);
+    setActiveSlot(slot);
   };
   const speak = (text = cur?.en) => {
     if (!text || !("speechSynthesis" in window)) return;
@@ -599,6 +677,7 @@ export default function App() {
     setTab("practice");
     setQuiz(q);
     setGapSalt(Math.random().toString(36).slice(2));
+    setActiveSlot(0);
     setIdx(0);
     setScore(0);
     setAnswer("");
@@ -946,6 +1025,37 @@ export default function App() {
                       </button>
                     </div>
                   </section>
+                  <section className="card setup-block">
+                    <div className="block-head">
+                      <h3>作答方式</h3>
+                    </div>
+                    <div className="mode-picker" aria-label="選擇作答方式">
+                      <button
+                        type="button"
+                        className={!handwriting ? "chosen" : ""}
+                        onClick={() => setInputMethod("keyboard")}
+                        aria-pressed={!handwriting}
+                      >
+                        <Keyboard size={22} />
+                        <span>
+                          <b>鍵盤打字</b>
+                          <small>用鍵盤輸入字母</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={handwriting ? "chosen" : ""}
+                        onClick={() => setInputMethod("handwriting")}
+                        aria-pressed={handwriting}
+                      >
+                        <PenTool size={22} />
+                        <span>
+                          <b>手寫</b>
+                          <small>在四線格上寫字母</small>
+                        </span>
+                      </button>
+                    </div>
+                  </section>
                   <div className="start-bar">
                     <button className="primary" disabled={!pool.length} onClick={start}>
                       {pool.length ? `開始練習 · ${pool.length} 個單字` : "先選一個分類"}
@@ -957,7 +1067,7 @@ export default function App() {
             </section>
           ) : (
             <section
-              className={`quiz card${answerFocused ? " answering" : ""}`}
+              className={`quiz card${answerFocused ? " answering" : ""}${handwriting ? " writing" : ""}`}
             >
               <div className="qtop">
                 <span>
@@ -979,7 +1089,10 @@ export default function App() {
                     <Volume2 size={18} /> 再聽一次
               </button>
               <form
-                className={practiceMode === "missing" ? "missing-form" : ""}
+                className={[
+                  practiceMode === "missing" ? "missing-form" : "",
+                  handwriting ? "hw-form" : "",
+                ].join(" ").trim()}
                 onSubmit={check}
               >
                 {practiceMode === "missing" ? (
@@ -1001,15 +1114,30 @@ export default function App() {
                           ref={(element) => {
                             gapInputs.current[slot] = element;
                           }}
-                          autoFocus={slot === 0}
+                          autoFocus={slot === 0 && !handwriting}
                           value={gapAnswers[slot] || ""}
                           maxLength={1}
+                          readOnly={handwriting}
+                          inputMode={handwriting ? "none" : undefined}
+                          className={
+                            handwriting && slot === activeSlot && result !== "correct"
+                              ? "hw-active"
+                              : undefined
+                          }
+                          onClick={() => handwriting && setActiveSlot(slot)}
                           disabled={result === "correct"}
                           aria-label={`第 ${slot + 1} 個空缺字母`}
                           autoCapitalize="none"
                           autoCorrect="off"
                           spellCheck={false}
-                          onFocus={() => setAnswerFocused(true)}
+                          onFocus={(event) => {
+                            if (handwriting) {
+                              setActiveSlot(slot);
+                              event.currentTarget.blur();
+                              return;
+                            }
+                            setAnswerFocused(true);
+                          }}
                           onBlur={() => setAnswerFocused(false)}
                           onKeyDown={(event) => {
                             if (
@@ -1043,9 +1171,17 @@ export default function App() {
                 ) : (
                   <input
                     ref={input}
-                    autoFocus
+                    autoFocus={!handwriting}
                     value={answer}
-                    onFocus={() => setAnswerFocused(true)}
+                    readOnly={handwriting}
+                    inputMode={handwriting ? "none" : undefined}
+                    onFocus={(event) => {
+                      if (handwriting) {
+                        event.currentTarget.blur();
+                        return;
+                      }
+                      setAnswerFocused(true);
+                    }}
                     onBlur={() => setAnswerFocused(false)}
                     onChange={(e) => {
                       setAnswer(e.target.value);
@@ -1054,7 +1190,15 @@ export default function App() {
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    placeholder="在這裡輸入英文"
+                    placeholder={handwriting ? "在下面寫出英文" : "在這裡輸入英文"}
+                  />
+                )}
+                {handwriting && result !== "correct" && (
+                  <HandwritingPad
+                    onLetter={writeLetter}
+                    onReplace={replaceLetter}
+                    onDelete={deleteLetter}
+                    onSpace={practiceMode === "missing" ? undefined : () => writeLetter(" ")}
                   />
                 )}
                 {result === "idle" && (

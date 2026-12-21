@@ -2106,3 +2106,91 @@ select:focus-visible {
   color: var(--muted);
   margin-left: auto;
 }
+
+/* ---------- 手寫作答 ---------- */
+.quiz form.hw-form {
+  flex-direction: column;
+  align-items: stretch;
+}
+.quiz form.hw-form > input {
+  caret-color: transparent;
+}
+.quiz .inline-gap input.hw-active {
+  border-color: var(--coral);
+  background: #fdeee9;
+  box-shadow: 0 0 0 3px #e9776324;
+}
+.hw-pad {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+.hw-pad canvas {
+  display: block;
+  width: 100%;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hw-pad.off canvas {
+  opacity: 0.5;
+}
+.hw-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+.hw-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.hw-others {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hw-others button {
+  min-width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+}
+.hw-tools {
+  display: flex;
+  gap: 6px;
+}
+.hw-tools button {
+  width: 42px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 11px;
+  background: #eef2ef;
+  color: #46675c;
+}
+@media (max-width: 640px) {
+  .quiz.writing .speak {
+    margin: 12px auto 14px;
+  }
+  .quiz.writing .zh {
+    font-size: 44px;
+    margin-top: 6px;
+  }
+  .quiz.writing .progress {
+    margin-bottom: 18px;
+  }
+}
