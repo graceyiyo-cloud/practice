@@ -16,7 +16,7 @@ type Props = {
 // Wait this long after the pen lifts before reading the letter, so letters
 // with more than one stroke (i, j, t, f, k, x) can be finished.
 const PAUSE_MS = 750;
-const PAD_HEIGHT = 190;
+const PAD_HEIGHT = 165;
 const MARGIN = 18;
 
 export default function HandwritingPad({ onLetter, onReplace, onDelete, onSpace, disabled }: Props) {

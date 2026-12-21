@@ -2182,16 +2182,40 @@ select:focus-visible {
   background: #eef2ef;
   color: #46675c;
 }
-@media (max-width: 640px) {
-  .quiz.writing .speak {
-    margin: 12px auto 14px;
+/* Phones: fit the whole writing screen above the bottom tab bar, so the
+   suggestion row and the 確定 button are never hidden behind it. */
+@media (max-width: 760px) {
+  .shell:has(.quiz.writing) {
+    padding-top: 10px;
   }
-  .quiz.writing .zh {
-    font-size: 44px;
-    margin-top: 6px;
+  .quiz.writing {
+    padding: 16px 16px 14px;
+  }
+  .quiz.writing > p {
+    display: none;
   }
   .quiz.writing .progress {
-    margin-bottom: 18px;
+    margin: 8px 0 10px;
+  }
+  .quiz.writing .zh {
+    margin-top: 2px;
+    font-size: 40px;
+    line-height: 1.1;
+  }
+  .quiz.writing > .bpmf {
+    margin-top: 2px;
+    font-size: 15px;
+  }
+  .quiz.writing .speak {
+    margin: 8px auto 10px;
+    padding: 8px 16px;
+  }
+  .quiz.writing form {
+    gap: 8px;
+  }
+  .quiz.writing .hw-pad {
+    gap: 6px;
+    margin-top: 0;
   }
 }
 
