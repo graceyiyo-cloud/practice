@@ -2194,3 +2194,54 @@ select:focus-visible {
     margin-bottom: 18px;
   }
 }
+
+/* 手寫：點已寫的字母重寫 */
+.quiz .inline-gap .hw-gap {
+  flex: 0 0 auto;
+  width: 0.86em;
+  height: 1.08em;
+  border: 0;
+  border-bottom: 4px solid #77b5a3;
+  border-radius: 4px 4px 0 0;
+  padding: 0.11em 0 0;
+  background: #edf7f2;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1;
+}
+.quiz .inline-gap .hw-gap.hw-active,
+.hw-letter.hw-active {
+  border-color: var(--coral);
+  background: #fdeee9;
+  box-shadow: 0 0 0 3px #e9776324;
+}
+.hw-letters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 58px;
+}
+.hw-letter {
+  width: 44px;
+  height: 52px;
+  border: 2px solid var(--line);
+  border-bottom: 4px solid #77b5a3;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+.hw-letter.space {
+  color: var(--muted);
+  font-size: 22px;
+}
+.hw-letter.next {
+  border-style: dashed;
+  background: transparent;
+}
+.hw-letter:disabled {
+  opacity: 1;
+}

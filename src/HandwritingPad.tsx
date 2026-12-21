@@ -25,6 +25,9 @@ export default function HandwritingPad({ onLetter, onReplace, onDelete, onSpace,
   const drawing = useRef<Stroke | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const [last, setLast] = useState<{ letter: string; others: string[]; strokes: Stroke[] } | null>(null);
+  // The pad reads a letter a moment after the pen lifts; use the newest handlers then.
+  const handlers = useRef({ onLetter, onReplace });
+  handlers.current = { onLetter, onReplace };
 
   // Line units: the four lines sit at y = 0..3, see handwriting.ts.
   const gap = () => (PAD_HEIGHT - MARGIN * 2) / 3;
@@ -102,7 +105,7 @@ export default function HandwritingPad({ onLetter, onReplace, onDelete, onSpace,
     clearInk();
     if (!found.length) return;
     setLast({ letter: found[0].letter, others: found.slice(1, 4).map((c) => c.letter), strokes: ink });
-    onLetter(found[0].letter);
+    handlers.current.onLetter(found[0].letter);
   };
 
   const down = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -138,7 +141,7 @@ export default function HandwritingPad({ onLetter, onReplace, onDelete, onSpace,
   const pick = (letter: string) => {
     if (!last) return;
     learnSample(letter, last.strokes);
-    onReplace(letter);
+    handlers.current.onReplace(letter);
     setLast(null);
   };
 
@@ -164,7 +167,7 @@ export default function HandwritingPad({ onLetter, onReplace, onDelete, onSpace,
             ))}
           </div>
         ) : (
-          <span className="hw-hint">一次寫一個字母，寫完停一下</span>
+          <span className="hw-hint">一次寫一個字母，寫完停一下；寫錯可以點上面的字母重寫</span>
         )}
         <div className="hw-tools">
           {onSpace && (

@@ -285,6 +285,8 @@ export default function App() {
   // In 手寫 mode the gap boxes are not focused (no keyboard), so remember which one is being written.
   const [activeSlot, setActiveSlot] = useState(0);
   const lastWrittenSlot = useRef(-1);
+  // 完整拼字 by hand: which written letter is picked to rewrite (null = write at the end).
+  const [letterCursor, setLetterCursor] = useState<number | null>(null);
   const handwriting = inputMethod === "handwriting";
   const [showCompleted, setShowCompleted] = useState(false);
   const [completedGroupIds, setCompletedGroupIds] = useState<string[]>([]);
@@ -576,6 +578,7 @@ export default function App() {
   }, [inputMethod]);
   const focusAnswer = () => {
     setActiveSlot(0);
+    setLetterCursor(null);
     lastWrittenSlot.current = -1;
     if (handwriting) return;
     if (practiceMode === "missing") gapInputs.current[0]?.focus();
@@ -591,7 +594,15 @@ export default function App() {
     if (result === "correct") return;
     if (result === "wrong") setResult("idle");
     if (practiceMode !== "missing") {
-      setAnswer((current) => current + letter);
+      if (letterCursor !== null && letterCursor < answer.length) {
+        // Rewrite the picked letter, then go back to writing at the end.
+        setAnswer(answer.slice(0, letterCursor) + letter + answer.slice(letterCursor + 1));
+        lastWrittenSlot.current = letterCursor;
+        setLetterCursor(null);
+      } else {
+        lastWrittenSlot.current = answer.length;
+        setAnswer(answer + letter);
+      }
       return;
     }
     const slots = letterGap.missingIndexes.length;
@@ -609,7 +620,9 @@ export default function App() {
   const replaceLetter = (letter: string) => {
     if (result === "correct") return;
     if (practiceMode !== "missing") {
-      setAnswer((current) => current.slice(0, -1) + letter);
+      const at = lastWrittenSlot.current;
+      if (at < 0 || at >= answer.length) return;
+      setAnswer(answer.slice(0, at) + letter + answer.slice(at + 1));
       return;
     }
     const slot = lastWrittenSlot.current;
@@ -622,7 +635,13 @@ export default function App() {
     if (result === "correct") return;
     if (result === "wrong") setResult("idle");
     if (practiceMode !== "missing") {
-      setAnswer((current) => current.slice(0, -1));
+      lastWrittenSlot.current = -1;
+      if (letterCursor !== null && letterCursor < answer.length) {
+        // Remove the picked letter; the next letter (if any) stays picked.
+        const nextAnswer = answer.slice(0, letterCursor) + answer.slice(letterCursor + 1);
+        setAnswer(nextAnswer);
+        setLetterCursor(letterCursor < nextAnswer.length ? letterCursor : null);
+      } else setAnswer(answer.slice(0, -1));
       return;
     }
     const list = gapList(gapAnswers);
@@ -678,6 +697,7 @@ export default function App() {
     setQuiz(q);
     setGapSalt(Math.random().toString(36).slice(2));
     setActiveSlot(0);
+    setLetterCursor(null);
     setIdx(0);
     setScore(0);
     setAnswer("");
@@ -1108,6 +1128,24 @@ export default function App() {
                             {character === " " ? " " : character}
                           </span>
                         );
+                      if (handwriting)
+                        return (
+                          <button
+                            key={characterIndex}
+                            type="button"
+                            className={`hw-gap${
+                              slot === activeSlot && result !== "correct" ? " hw-active" : ""
+                            }`}
+                            disabled={result === "correct"}
+                            aria-label={`第 ${slot + 1} 個空缺字母${
+                              gapAnswers[slot] ? `，目前是 ${gapAnswers[slot]}，點一下可以重寫` : ""
+                            }`}
+                            aria-pressed={slot === activeSlot}
+                            onClick={() => setActiveSlot(slot)}
+                          >
+                            {gapAnswers[slot] || ""}
+                          </button>
+                        );
                       return (
                         <input
                           key={characterIndex}
@@ -1167,6 +1205,39 @@ export default function App() {
                         />
                       );
                     })}
+                  </div>
+                ) : handwriting ? (
+                  <div className="hw-letters" aria-label="已寫的字母，點一個可以重寫">
+                    {[...answer].map((character, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        className={`hw-letter${character === " " ? " space" : ""}${
+                          letterCursor === index ? " hw-active" : ""
+                        }`}
+                        disabled={result === "correct"}
+                        aria-pressed={letterCursor === index}
+                        aria-label={
+                          character === " "
+                            ? `第 ${index + 1} 格是空格，點一下可以重寫`
+                            : `第 ${index + 1} 個字母 ${character}，點一下可以重寫`
+                        }
+                        onClick={() =>
+                          setLetterCursor(letterCursor === index ? null : index)
+                        }
+                      >
+                        {character === " " ? "␣" : character}
+                      </button>
+                    ))}
+                    {result !== "correct" && (
+                      <button
+                        type="button"
+                        className={`hw-letter next${letterCursor === null ? " hw-active" : ""}`}
+                        aria-label="接著往後寫"
+                        aria-pressed={letterCursor === null}
+                        onClick={() => setLetterCursor(null)}
+                      />
+                    )}
                   </div>
                 ) : (
                   <input
