@@ -1207,7 +1207,15 @@ export default function App() {
                     })}
                   </div>
                 ) : handwriting ? (
-                  <div className="hw-letters" aria-label="已寫的字母，點一個可以重寫">
+                  <div
+                    className="hw-letters"
+                    aria-label="已寫的字母，點一個可以重寫"
+                    style={
+                      {
+                        "--n": answer.length + (result !== "correct" ? 1 : 0),
+                      } as React.CSSProperties
+                    }
+                  >
                     {[...answer].map((character, index) => (
                       <button
                         key={index}

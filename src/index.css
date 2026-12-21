@@ -2215,28 +2215,34 @@ select:focus-visible {
   background: #fdeee9;
   box-shadow: 0 0 0 3px #e9776324;
 }
+/* One line for the whole word: boxes shrink to fit when the word is long. */
 .hw-letters {
+  container-type: inline-size;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 58px;
 }
 .hw-letter {
-  width: 44px;
-  height: 52px;
+  --box: min(44px, calc((100cqw - (var(--n, 1) - 1) * 4px) / var(--n, 1)));
+  flex: 0 0 var(--box);
+  width: var(--box);
+  height: calc(var(--box) * 1.18);
+  min-width: 0;
+  padding: 0;
   border: 2px solid var(--line);
   border-bottom: 4px solid #77b5a3;
-  border-radius: 10px;
+  border-radius: min(10px, calc(var(--box) * 0.22));
   background: #fff;
   color: var(--ink);
-  font-size: 30px;
+  font-size: calc(var(--box) * 0.68);
   font-weight: 800;
   line-height: 1;
 }
 .hw-letter.space {
   color: var(--muted);
-  font-size: 22px;
+  font-size: calc(var(--box) * 0.5);
 }
 .hw-letter.next {
   border-style: dashed;
